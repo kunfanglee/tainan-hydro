@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wawaBI 小水力發電搜尋引擎-臺南市</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+html, body {
+  height: 100%;
+  margin: 0;
+  font-family: Arial, Helvetica, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  color: #333;
+  overflow: hidden;
+  background: #fff;
+}
+
+#map {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 46px;
+  bottom: 24px;
+  z-index: 1;
+}
+
+.topbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 46px;
+  background: #111;
+  color: #fff;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  border-bottom: 1px solid #000;
+}
+
+.system-title {
+  height: 46px;
+  display: flex;
+  align-items: center;
+  padding: 0 18px;
+  font-size: 18px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.header-tabs {
+  height: 46px;
+  display: flex;
+  align-items: stretch;
+  margin-left: 12px;
+}
+
+.header-tab {
+  min-width: 96px;
+  height: 46px;
+  padding: 0 16px;
+  border: 0;
+  border-left: 1px solid #2b2b2b;
+  background: #111;
+  color: #fff;
+  cursor: pointer;
+  font-size: 14px;
+  font-family: inherit;
+}
+
+.header-tab:last-child {
+  border-right: 1px solid #2b2b2b;
+}
+
+.header-tab.active,
+.header-tab:hover {
+  background: #2b2b2b;
+}
+
+.header-spacer {
+  flex: 1;
+}
+
+.header-link {
+  height: 46px;
+  padding: 0 16px;
+  border: 0;
+  border-left: 1px solid #2b2b2b;
+  background: #111;
+  color: #fff;
+  cursor: pointer;
+  font-size: 14px;
+  font-family: inherit;
+}
+
+.header-link:hover {
+  background: #2b2b2b;
+}
+
+.sidebar {
+  position: absolute;
+  left: 14px;
+  top: 62px;
+  width: 318px;
+  bottom: 38px;
+  background: #fff;
+  border: 1px solid #bdbdbd;
+  z-index: 10;
+  box-shadow: 0 2px 8px rgba(0,0,0,.25);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.panel {
+  display: none;
+  flex: 1;
+  overflow: auto;
+}
+
+.panel.active {
+  display: block;
+}
+
+.panel-title {
+  padding: 14px 14px 8px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.intro {
+  padding: 0 16px 18px;
+  font-size: 14px;
+  line-height: 1.72;
+}
+
+.intro h4 {
+  font-size: 15px;
+  margin: 14px 0 8px;
+}
+
+.intro ul, .intro ol {
+  margin-top: 8px;
+  padding-left: 20px;
+}
+
+.search-row {
+  display: grid;
+  grid-template-columns: 1fr 58px;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid #e6e6e6;
+  border-bottom: 1px solid #e6e6e6;
+}
+
+.search-row input {
+  width: 100%;
+  border: 1px solid #c9c9c9;
+  padding: 8px;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.search-row button {
+  border: 1px solid #aaa;
+  background: #f5f5f5;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.layer-box {
+  padding: 10px 14px;
+  border-bottom: 1px solid #e6e6e6;
+  font-size: 14px;
+}
+
+.layer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 7px 0;
+}
+
+.layer-row label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.power-logo {
+  width: 22px;
+  height: 22px;
+  display: inline-block;
+  vertical-align: middle;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%23ffd84d' stroke='%23111' stroke-width='4'/%3E%3Cpath d='M35 8 18 35h12l-4 21 20-31H34z' fill='%23fff' stroke='%23111' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.site-list {
+  padding: 8px;
+}
+
+.site-item {
+  display: grid;
+  grid-template-columns: 32px 1fr 16px;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 6px;
+  border-bottom: 1px solid #e9e9e9;
+  cursor: pointer;
+}
+
+.site-item:hover, .site-item.active {
+  background: #f2f2f2;
+}
+
+.site-name {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.site-meta {
+  font-size: 12px;
+  color: #777;
+  margin-top: 2px;
+}
+
+.chevron {
+  color: #999;
+  font-size: 18px;
+}
+
+.map-tools {
+  position: absolute;
+  right: 12px;
+  top: 58px;
+  z-index: 10;
+  display: flex;
+  gap: 6px;
+}
+
+.map-tools button {
+  background: #fff;
+  border: 1px solid #aaa;
+  padding: 7px 10px;
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0,0,0,.22);
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.map-tools button.active {
+  background: #111;
+  color: #fff;
+}
+
+.footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 24px;
+  background: #111;
+  color: #fff;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+}
+
+.modal {
+  position: absolute;
+  inset: 46px 0 24px 0;
+  z-index: 40;
+  background: rgba(0,0,0,.32);
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal.show {
+  display: flex;
+}
+
+.modal-card {
+  width: min(720px, calc(100vw - 36px));
+  max-height: calc(100vh - 112px);
+  overflow: auto;
+  background: #fff;
+  box-shadow: 0 4px 22px rgba(0,0,0,.35);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #ddd;
+  padding: 12px 14px;
+}
+
+.modal-header h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.close {
+  border: 0;
+  background: none;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.modal-body {
+  padding: 14px;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.detail-photo {
+  width: 100%;
+  height: 220px;
+  object-fit: cover;
+  border: 1px solid #ddd;
+  background: #f5f5f5;
+}
+
+.thumbs {
+  display: flex;
+  gap: 6px;
+  margin: 6px 0 12px;
+  overflow: auto;
+}
+
+.thumbs img {
+  width: 72px;
+  height: 48px;
+  object-fit: cover;
+  border: 1px solid #ccc;
+  cursor: pointer;
+}
+
+.section-heading {
+  margin: 15px 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.info-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.info-table th,
+.info-table td {
+  border: 1px solid #ddd;
+  padding: 7px 8px;
+  vertical-align: top;
+}
+
+.info-table th {
+  width: 36%;
+  text-align: left;
+  background: #f6f6f6;
+  color: #555;
+  font-weight: 600;
+}
+
+.marker {
+  width: 28px;
+  height: 28px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%23ffd84d' stroke='%23111' stroke-width='4'/%3E%3Cpath d='M35 8 18 35h12l-4 21 20-31H34z' fill='%23fff' stroke='%23111' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.marker.selected {
+  transform: scale(1.24);
+  filter: drop-shadow(0 0 5px rgba(0,0,0,.55));
+}
+
+.leaflet-popup-content {
+  font-size: 13px;
+}
+
+.popup-title {
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.detail-photo {
+  cursor: zoom-in;
+}
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: rgba(0,0,0,.86);
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.lightbox.show {
+  display: flex;
+}
+
+.lightbox img {
+  max-width: 92vw;
+  max-height: 88vh;
+  object-fit: contain;
+  box-shadow: 0 4px 24px rgba(0,0,0,.5);
+}
+
+.lightbox-close {
+  position: fixed;
+  right: 24px;
+  top: 18px;
+  color: #fff;
+  background: transparent;
+  border: 0;
+  font-size: 34px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+@media(max-width: 900px) {
+  .topbar {
+    height: auto;
+    min-height: 46px;
+    flex-wrap: wrap;
+  }
+  #map {
+    top: 84px;
+  }
+  .sidebar {
+    right: 14px;
+    width: auto;
+    height: 320px;
+    bottom: 38px;
+    top: 100px;
+  }
+  .map-tools {
+    top: 432px;
+    left: 14px;
+    right: auto;
+  }
+  .modal {
+    inset: 84px 0 24px 0;
+  }
+}
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div class="topbar">
+  <div class="system-title">wawaBI 小水力發電搜尋引擎-臺南市</div>
+  <div class="header-tabs">
+    <button class="header-tab active" id="tabIntro" onclick="showPanel('intro')">平台介紹</button>
+    <button class="header-tab" id="tabList" onclick="showPanel('list')">點位列表</button>
+  </div>
+  <div class="header-spacer"></div>
+  <button class="header-link" onclick="showLegend()">Map Legend</button>
+</div>
+
+<div class="sidebar">
+  <div class="panel active" id="panelIntro">
+    <div class="panel-title">wawaBI 小水力發電搜尋引擎</div>
+    <div class="intro">
+      <ul>
+        <li>平台介紹</li>
+      </ul>
+      <h4>第一層：全面盤點—以臺南市河川、排水、野溪及水資源回收中心為基礎 → 快速評估發電潛能點位</h4>
+      <p>使用說明</p>
+      <ol>
+        <li>本引擎是應用政府的公開地文、水文等資料。</li>
+        <li>目前為快速搜尋出本市具備發電潛力之點位。</li>
+        <li>使用時，需留意評估結果具有不確定性。</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="panel" id="panelList">
+    <div class="panel-title">點位列表</div>
+    <div class="search-row">
+      <input id="search" placeholder="搜尋點位名稱、行政區、水系">
+      <button onclick="toggleSort()">Sort</button>
+    </div>
+    <div class="layer-box">
+      <div class="layer-row"><label><span class="power-logo"></span>河川</label><input type="checkbox" data-cat="河川" checked></div>
+      <div class="layer-row"><label><span class="power-logo"></span>排水</label><input type="checkbox" data-cat="排水" checked></div>
+      <div class="layer-row"><label><span class="power-logo"></span>野溪</label><input type="checkbox" data-cat="野溪" checked></div>
+      <div class="layer-row"><label><span class="power-logo"></span>水資源回收中心</label><input type="checkbox" data-cat="水資源回收中心" checked></div>
+    </div>
+    <div id="siteList" class="site-list"></div>
+  </div>
+</div>
+
+<div class="map-tools">
+  <button class="active" id="btnStreet" onclick="setBase('street')">電子地圖</button>
+  <button id="btnSat" onclick="setBase('sat')">航照圖</button>
+  <button onclick="fitAll()">全部點位</button>
+</div>
+
+<div class="footer">© 2026 臺南市政府水利局 版權所有</div>
+
+<div class="modal" id="detailModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 id="detailTitle"></h3>
+      <button class="close" onclick="closeModal('detailModal')">×</button>
+    </div>
+    <div class="modal-body" id="detailBody"></div>
+  </div>
+</div>
+
+<div class="modal" id="legendModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3>Map Legend</h3>
+      <button class="close" onclick="closeModal('legendModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <p><span class="power-logo"></span> 河川</p>
+      <p><span class="power-logo"></span> 排水</p>
+      <p><span class="power-logo"></span> 野溪</p>
+      <p><span class="power-logo"></span> 水資源回收中心</p>
+    </div>
+  </div>
+</div>
+
+
+<div class="lightbox" id="photoLightbox" onclick="closePhotoLightbox(event)">
+  <button class="lightbox-close" onclick="closePhotoLightbox(event)">×</button>
+  <img id="lightboxImage" src="" alt="放大照片">
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const sites = [{"id": 1, "name": "頭前溪香蕉宅橋上游跌水工", "category": "河川", "lat": 23.385050984621426, "lon": 120.47387109852127, "x": 196219, "y": 2587020, "score": "4.5", "scoreItems": {"評分": "4.5"}, "capacity": "0.600", "annual": "3.15", "basic": {"位置說明": "臺南市白河區頭前溪香蕉宅橋上游側約100公尺處", "TWD97座標": "X: 196,219；Y: 2,587,020", "水系(集水面積)": "頭前溪(7.90 km2)", "土地利用": "果園、聚落", "行政區位置": "(白河區/崎內里)", "既有/規劃水利建造物": "既有設施：跌水工/設計施工中：無", "開發樣態": "水道上具明顯落差(如固床工、落差工等)"}, "potential": {"設計流量": "比面積法推估流量Q60% : 0.06cms(採用)/水筒模式法推估流量Q60% : 0.05cms", "設計水頭": "設計水頭H(m) : 1.7m", "裝置容量": "0.600 kW", "年發電量": "3.15 千度/年"}, "land": {"地籍資料": "跌水工A(馬稠後段46-4)、跌水工B(馬稠後段46-11)", "公私有地": "跌水工A(私有地)、跌水工B(私有地)", "是否涉及原住民土地": "否", "土地管理單位": "農村水保署臺南分署", "水利建造物管理單位": "農村水保署臺南分署"}, "env": {"涉及項目": "敏感物種（日本鰻鱺、鳳頭蒼鷹、大陸畫眉）"}, "access": {"可併網之饋線距離": "鄰近饋線編號為VB21，距饋線距離約160公尺", "道路距離": "右側有道路"}, "eia": {"環評條件": "■免實施環境影響評估"}, "development": "-", "images": ["assets/site_01_1.webp", "assets/site_01_2.webp"]}, {"id": 2, "name": "頭前溪鹿寮橋上游跌水工", "category": "河川", "lat": 23.385668279411917, "lon": 120.47215669603959, "x": 196044, "y": 2587089, "score": "5.5", "scoreItems": {"評分": "5.5"}, "capacity": "0.283", "annual": "1.49", "basic": {"位置說明": "臺南市白河區頭前溪鹿寮橋上游側約35公尺處", "TWD97座標": "X: 196,044；Y: 2,587,089", "水系(集水面積)": "頭前溪(7.94 km2)", "土地利用": "果園、聚落", "行政區位置": "(白河區/崎內里)", "既有/規劃水利建造物": "既有設施：跌水工/設計施工中：無", "開發樣態": "水道上具明顯落差(如固床工、落差工等)"}, "potential": {"設計流量": "比面積法推估流量Q60% : 0.06cms(採用)/水筒模式法推估流量Q60% : 0.05cms", "設計水頭": "設計水頭H(m) : 0.8 m", "裝置容量": "0.283 kW", "年發電量": "1.49 千度/年"}, "land": {"地籍資料": "馬稠後段18-182", "公私有地": "公有地", "是否涉及原住民土地": "否", "土地管理單位": "國產署", "水利建造物管理單位": "農村水保署臺南分署"}, "env": {"涉及項目": "敏感物種（日本鰻鱺、鳳頭蒼鷹、大陸畫眉）"}, "access": {"可併網之饋線距離": "鄰近饋線編號為VB21，距饋線距離約200公尺", "道路距離": "右側有道路"}, "eia": {"環評條件": "■免實施環境影響評估"}, "development": "-", "images": ["assets/site_02_1.webp", "assets/site_02_2.webp"]}, {"id": 3, "name": "後壁排水0K+488跌水工", "category": "排水", "lat": 23.363443060796374, "lon": 120.35361146931547, "x": 183915, "y": 2584677, "score": "6.5", "scoreItems": {"評分": "6.5"}, "capacity": "0.177", "annual": "0.93", "basic": {"位置說明": "臺南市後壁區後壁排水與菁寮排水匯流口上游約0.5公里", "TWD97座標": "X:183,915；Y:2,584,677", "水系(集水面積)": "後壁排水(5.31 km2)", "土地利用": "農田、道路", "行政區位置": "(後壁區/後壁里)", "既有/規劃水利建造物": "既有設施：跌水工/設計施工中：無", "開發樣態": "水道上具明顯落差(如固床工、落差工等)"}, "potential": {"設計流量": "比面積法推估流量Q60% : 0.05cms(採用)/水筒模式法推估流量Q60% : 0.04cms", "設計水頭": "設計水頭H(m) : 0.6 m", "裝置容量": "0.177 kW", "年發電量": "0.93 千度/年"}, "land": {"地籍資料": "菁寮段3724-3", "公私有地": "公有地", "是否涉及原住民土地": "否", "土地管理單位": "農業部農田水利署", "水利建造物管理單位": "臺南市政府水利局"}, "env": {"涉及項目": "敏感物種（長趾鼠耳蝠、金黃鼠耳蝠）"}, "access": {"可併網之饋線距離": "鄰近饋線編號為VB25，距饋線距離約130公尺", "道路距離": "兩側皆有道路"}, "eia": {"環評條件": "■免實施環境影響評估"}, "development": "-", "images": ["assets/site_03_1.webp", "assets/site_03_2.webp"]}, {"id": 4, "name": "下茄苳排水12K+284倒伏堰", "category": "排水", "lat": 23.35639981665715, "lon": 120.38501129404385, "x": 187122, "y": 2583883, "score": "7.5", "scoreItems": {"評分": "7.5"}, "capacity": "0.141", "annual": "0.74", "basic": {"位置說明": "臺南市後壁區本協橋下游50公尺", "TWD97座標": "X:187,122；Y:2,583,883", "水系(集水面積)": "後壁排水(2.60 km2)", "土地利用": "農田、道路", "行政區位置": "(後壁區/嘉苳里)", "既有/規劃水利建造物": "既有設施：跌水工/設計施工中：無", "開發樣態": "水道上具明顯落差(如固床工、落差工等)"}, "potential": {"設計流量": "比面積法推估流量Q60% : 0.02cms(採用)/水筒模式法推估流量Q60% : 0.02cms", "設計水頭": "設計水頭H(m) : 1.2 m", "裝置容量": "0.141 kW", "年發電量": "0.74 千度/年"}, "land": {"地籍資料": "大排竹段1917-2", "公私有地": "公有地", "是否涉及原住民土地": "否", "土地管理單位": "農業部農田水利署", "水利建造物管理單位": "農業部農田水利署"}, "env": {"涉及項目": "無"}, "access": {"可併網之饋線距離": "鄰近饋線編號為VB25，距饋線距離約170公尺", "道路距離": "左岸有道路，右岸為農田"}, "eia": {"環評條件": "■免實施環境影響評估"}, "development": "-", "images": ["assets/site_04_1.webp", "assets/site_04_2.webp"]}, {"id": 5, "name": "白水溪橋上游跌水工", "category": "河川", "lat": 23.34607065187703, "lon": 120.480000279575, "x": 196830, "y": 2582701, "score": "10", "scoreItems": {"評分": "10"}, "capacity": "6.00", "annual": "31.54", "basic": {"位置說明": "臺南市白河區仙草里白水溪橋上游約45公尺處", "TWD97座標": "X: 196,830；Y: 2,582,701", "水系(集水面積)": "白水溪(17.24 km2)", "土地利用": "雜林、聚落", "行政區位置": "(白河區/仙草里)", "既有/規劃水利建造物": "既有設施：跌水工/設計施工中：無", "開發樣態": "水道上具明顯落差(如固床工、落差工等)"}, "potential": {"設計流量": "比面積法推估流量Q60% : 0.15cms(採用)/水筒模式法推估流量Q60% : 0.19cms", "設計水頭": "設計水頭H(m) : 6.8m", "裝置容量": "6.00 kW", "年發電量": "31.54 千度/年"}, "land": {"地籍資料": "跌水工A(未登錄地)、跌水工B(白水溪段393)", "公私有地": "跌水工A(未登錄地)、跌水工B(私有地)", "是否涉及原住民土地": "否", "土地管理單位": "-", "水利建造物管理單位": "農水署嘉南管理處"}, "env": {"涉及項目": "水庫集水區、自來水水質水量保護區、敏感物種（黑鳶）"}, "access": {"可併網之饋線距離": "鄰近饋線編號為VB24，距饋線距離約100公尺", "道路距離": "左側有道路"}, "eia": {"環評條件": ""}, "development": "鄰近白河水庫，可結合作為環境教育場域", "images": ["assets/site_05_1.webp", "assets/site_05_2.webp"]}, {"id": 6, "name": "六重溪第一號橋上游跌水工", "category": "河川", "lat": 23.31091738474001, "lon": 120.461550662526, "x": 194929, "y": 2578815, "score": "7", "scoreItems": {"評分": "7"}, "capacity": "2.21", "annual": "11.62", "basic": {"位置說明": "臺南市白河區六重溪第一號橋上游約60公尺處", "TWD97座標": "X: 194,929；Y: 2,578,815", "水系(集水面積)": "六重溪(17.23 km2)", "土地利用": "果園、聚落", "行政區位置": "(白河區/六溪里)", "既有/規劃水利建造物": "既有設施：跌水工/設計施工中：無", "開發樣態": "水道上具明顯落差(如固床工、落差工等)"}, "potential": {"設計流量": "比面積法推估流量Q60% : 0.15cms(採用)/水筒模式法推估流量Q60% : 0.18cms", "設計水頭": "設計水頭H(m) : 2.5 m", "裝置容量": "2.21 kW", "年發電量": "11.62 千度/年"}, "land": {"地籍資料": "六重溪段347-1", "公私有地": "公有地", "是否涉及原住民土地": "否", "土地管理單位": "財政部國有財產署", "水利建造物管理單位": "農村水保署臺南分署"}, "env": {"涉及項目": "敏感物種（南台吻鰕虎）"}, "access": {"可併網之饋線距離": "鄰近饋線編號為VB24，距饋線距離約60公尺", "道路距離": "右側有道路"}, "eia": {"環評條件": "■免實施環境影響評估"}, "development": "-", "images": ["assets/site_06_1.webp", "assets/site_06_2.webp"]}, {"id": 7, "name": "湖東國小六溪分校旁跌水工", "category": "河川", "lat": 23.308507198390657, "lon": 120.45917478138016, "x": 194685, "y": 2578549, "score": "10", "scoreItems": {"評分": "10"}, "capacity": "2.91", "annual": "15.29", "basic": {"位置說明": "臺南市白河區湖東國小六溪分校南側約50公尺", "TWD97座標": "X: 194,685；Y: 2,578,549", "水系(集水面積)": "六重溪(17.38 km2)", "土地利用": "校園", "行政區位置": "(白河區/六溪里)", "既有/規劃水利建造物": "既有設施：跌水工/設計施工中：無", "開發樣態": "水道上具明顯落差(如固床工、落差工等)"}, "potential": {"設計流量": "比面積法推估流量Q60% : 0.15cms(採用)/水筒模式法推估流量Q60% : 0.18cms", "設計水頭": "設計水頭H(m) : 3.3m", "裝置容量": "2.91 kW", "年發電量": "15.29 千度/年"}, "land": {"地籍資料": "六重溪段645-1", "公私有地": "公有地", "是否涉及原住民土地": "否", "土地管理單位": "財政部國有財產署", "水利建造物管理單位": "農村水保署臺南分署"}, "env": {"涉及項目": "敏感物種（南台吻鰕虎）"}, "access": {"可併網之饋線距離": "鄰近饋線編號為VB24，距饋線距離約125公尺", "道路距離": "鄰近道路約160公尺"}, "eia": {"環評條件": "■免實施環境影響評估"}, "development": "鄰近學校，可結合作為環境教育場域", "images": ["assets/site_07_1.webp", "assets/site_07_2.webp"]}, {"id": 8, "name": "嘉南大圳165縣道橋下游", "category": "河川", "lat": 23.270245254642266, "lon": 120.38292482087783, "x": 186868, "y": 2574343, "score": "7", "scoreItems": {"評分": "7"}, "capacity": "洽農水署蒐集流量資料中", "annual": "洽農水署蒐集流量資料中", "basic": {"位置說明": "臺南市柳營區嘉南大圳165縣道橋下游處", "TWD97座標": "X:186,868；Y:2,574,343", "水系(集水面積)": "嘉南大圳(-)", "土地利用": "農業、住宅", "行政區位置": "(柳營區/旭山里)", "既有/規劃水利建造物": "既有設施：無/設計施工中：無", "開發樣態": "水庫相連管路或水源調度管路"}, "potential": {"設計流量": "後續將洽嘉南管理處蒐集放水紀錄以利評估可發電量", "設計水頭": "-", "裝置容量": "洽農水署蒐集流量資料中", "年發電量": "洽農水署蒐集流量資料中"}, "land": {"地籍資料": "山子腳段608", "公私有地": "公有地", "是否涉及原住民土地": "否", "土地管理單位": "農業部農田水利署", "水利建造物管理單位": "農業部農田水利署"}, "env": {"涉及項目": "自來水水質水量保護區、敏感物種(黑鳶）"}, "access": {"可併網之饋線距離": "鄰近饋線編號為VJ25，距饋線距離約8公尺", "道路距離": "兩側皆有道路"}, "eia": {"環評條件": ""}, "development": "-", "images": ["assets/site_08_1.webp", "assets/site_08_2.webp"]}, {"id": 9, "name": "湖山排水4K+244跌水工", "category": "排水", "lat": 23.203422127758188, "lon": 120.3448683188981, "x": 182941, "y": 2566960, "score": "7.5", "scoreItems": {"評分": "7.5"}, "capacity": "0.094", "annual": "0.49", "basic": {"位置說明": "臺南市官田區湖山排水斷面42-1跌水工", "TWD97座標": "X:182,941；Y:2,566,960", "水系(集水面積)": "湖山排水(4.03 km2)", "土地利用": "農田", "行政區位置": "(官田區/烏山頭里)", "既有/規劃水利建造物": "既有設施：跌水工/設計施工中：無", "開發樣態": "水道上具明顯落差(如固床工、落差工等)"}, "potential": {"設計流量": "比面積法推估流量Q60% : 0.01cms(採用)/水筒模式法推估流量Q60% : 0.03cms", "設計水頭": "設計水頭H(m) : 1.6 m", "裝置容量": "0.094 kW", "年發電量": "0.49 千度/年"}, "land": {"地籍資料": "八田段838地號", "公私有地": "公有地", "是否涉及原住民土地": "否", "土地管理單位": "臺南市政府水利局", "水利建造物管理單位": "臺南市政府水利局"}, "env": {"涉及項目": "敏感物種(水雉、黑鳶、草鴞）"}, "access": {"可併網之饋線距離": "鄰近饋線編號為VG21，距饋線距離約430公尺", "道路距離": "兩側皆有道路"}, "eia": {"環評條件": "■免實施環境影響評估"}, "development": "-", "images": ["assets/site_09_1.webp", "assets/site_09_2.webp"]}, {"id": 10, "name": "嘉南大圳八田路二段上游跌水工", "category": "河川", "lat": 23.188585374943038, "lon": 120.34915065895355, "x": 183372, "y": 2565315, "score": "7", "scoreItems": {"評分": "7"}, "capacity": "洽農水署蒐集流量資料中", "annual": "洽農水署蒐集流量資料中", "basic": {"位置說明": "臺南市官田區嘉南大圳與八田路二段交叉處上游40公尺處", "TWD97座標": "X:183,372；Y:2,565,315", "水系(集水面積)": "嘉南大圳(-)", "土地利用": "農業", "行政區位置": "(官田區/官田里)", "既有/規劃水利建造物": "既有設施：跌水工/設計施工中：無", "開發樣態": "水庫相連管路或水源調度管路、水道上具明顯落差(如固床工、落差工等)"}, "potential": {"設計流量": "洽嘉南管理處蒐集放水紀錄中，以利評估可發電量", "設計水頭": "2.0", "裝置容量": "洽農水署蒐集流量資料中", "年發電量": "洽農水署蒐集流量資料中"}, "land": {"地籍資料": "官中段522地號", "公私有地": "公有地", "是否涉及原住民土地": "否", "土地管理單位": "農業部農田水利署", "水利建造物管理單位": "農業部農田水利署"}, "env": {"涉及項目": "敏感物種(金線蛙、水雉）"}, "access": {"可併網之饋線距離": "鄰近饋線編號為VG21，距饋線距離約130公尺", "道路距離": "兩側皆有道路"}, "eia": {"環評條件": "■免實施環境影響評估"}, "development": "-", "images": ["assets/site_10_1.webp", "assets/site_10_2.webp"]}, {"id": 11, "name": "嘉南大圳渡仔頭渡槽橋下游", "category": "河川", "lat": 23.168294149386877, "lon": 120.34034161446876, "x": 182460, "y": 2563072, "score": "7", "scoreItems": {"評分": "7"}, "capacity": "洽農水署蒐集流量資料中", "annual": "洽農水署蒐集流量資料中", "basic": {"位置說明": "臺南市官田區嘉南大圳84號快速道路橋上游約520公尺處", "TWD97座標": "X:182,460；Y:2,563,072", "水系(集水面積)": "嘉南大圳(-)", "土地利用": "農業", "行政區位置": "(官田區/渡拔里)", "既有/規劃水利建造物": "既有設施：無/設計施工中：無", "開發樣態": "水庫相連管路或水源調度管路"}, "potential": {"設計流量": "將洽嘉南管理處蒐集放水紀錄中以利評估可發電量", "設計水頭": "-", "裝置容量": "洽農水署蒐集流量資料中", "年發電量": "洽農水署蒐集流量資料中"}, "land": {"地籍資料": "番子渡頭段259-4地號", "公私有地": "公有地", "是否涉及原住民土地": "否", "土地管理單位": "農業部農田水利署", "水利建造物管理單位": "農業部農田水利署"}, "env": {"涉及項目": "敏感物種（金黃鼠耳蝠、水雉）"}, "access": {"可併網之饋線距離": "鄰近饋線編號為VA24，距饋線距離約10公尺", "道路距離": "兩側皆有道路"}, "eia": {"環評條件": "■免實施環境影響評估"}, "development": "-", "images": ["assets/site_11_1.webp", "assets/site_11_2.webp"]}, {"id": 12, "name": "大洲排水7K+597跌水工", "category": "排水", "lat": 23.104318457556978, "lon": 120.28704181796348, "x": 176968, "y": 2556013, "score": "7.5", "scoreItems": {"評分": "7.5"}, "capacity": "0.265", "annual": "1.39", "basic": {"位置說明": "臺南市新市區大洲排水與座駕排水匯流前", "TWD97座標": "X:176,968；Y:2,556,013", "水系(集水面積)": "大洲排水(6.13 km2)", "土地利用": "公園綠地廣場、道路", "行政區位置": "(新市區/三舍里)", "既有/規劃水利建造物": "既有設施：跌水工/設計施工中：無", "開發樣態": "水道上具明顯落差(如固床工、落差工等)"}, "potential": {"設計流量": "比面積法推估流量Q60% : 0.05cms(採用)/水筒模式法推估流量Q60% : 0.05cms", "設計水頭": "設計水頭H(m) : 0.9 m", "裝置容量": "0.265 kW", "年發電量": "1.39 千度/年"}, "land": {"地籍資料": "新科段16地號", "公私有地": "公有地", "是否涉及原住民土地": "否", "土地管理單位": "臺南市政府水利局", "水利建造物管理單位": "臺南市政府水利局"}, "env": {"涉及項目": "無"}, "access": {"可併網之饋線距離": "鄰近饋線編號為4K63等，距饋線距離約10公尺", "道路距離": "兩側皆有道路"}, "eia": {"環評條件": "■免實施環境影響評估"}, "development": "鄰近學校，可結合作為環境教育場域", "images": ["assets/site_12_1.webp", "assets/site_12_2.webp"]}, {"id": 13, "name": "安南水資源中心", "category": "水資源回收中心", "lat": 23.017530056829777, "lon": 120.1686955382707, "x": 164790, "y": 2546466, "score": "12", "scoreItems": {"評分": "12"}, "capacity": "2.415", "annual": "21.16", "basic": {"位置說明": "安南水資源中心", "TWD97座標": "X: 164,790；Y: 2,546,466", "水系(集水面積)": "鹽水溪排水(-)", "土地利用": "機關、道路", "行政區位置": "(安南區/海南里)", "既有/規劃水利建造物": "既有設施：放流口/設計施工中：無", "開發樣態": "淨水場出水管路"}, "potential": {"設計流量": "平均放水量0.142cms", "設計水頭": "設計水頭H(m) : 2.89 m", "裝置容量": "2.415 kW", "年發電量": "21.16 千度/年"}, "land": {"地籍資料": "海南段524", "公私有地": "公有地", "是否涉及原住民土地": "否", "土地管理單位": "臺南市政府水利局", "水利建造物管理單位": "臺南市政府水利局"}, "env": {"涉及項目": "敏感物種（黑面琵鷺）、淹水潛勢區(24hr350mm）"}, "access": {"可併網之饋線距離": "鄰近饋線編號為KT36，距饋線距離約20公尺", "道路距離": "兩側皆有道路"}, "eia": {"環評條件": "■免實施環境影響評估"}, "development": "鄰近水資源中心，可結合作為環境教育場域", "images": ["assets/site_13_1.webp", "assets/site_13_2.webp"]}, {"id": 14, "name": "虎尾寮水資源中心", "category": "水資源回收中心", "lat": null, "lon": null, "x": null, "y": null, "score": "10", "scoreItems": {"評分": "10"}, "capacity": "1.176", "annual": "10.30", "basic": {"位置說明": "虎尾寮水資源中心", "TWD97座標": "X: 173,017；Y = 2,542,363", "水系(集水面積)": "三爺溪排水(-)", "土地利用": "機關、道路", "行政區位置": "(東區/裕聖里)", "既有/規劃水利建造物": "既有設施：跌水工/設計施工中：無", "開發樣態": "淨水場出水管路"}, "potential": {"設計流量": "平均放水量0.222cms", "設計水頭": "設計水頭H(m) : 0.9 m", "裝置容量": "1.176 kW", "年發電量": "10.30 千度/年"}, "land": {"地籍資料": "裕東段1281", "公私有地": "公有地", "是否涉及原住民土地": "否", "土地管理單位": "臺南市政府水利局", "水利建造物管理單位": "臺南市政府水利局"}, "env": {"涉及項目": "淹水潛勢區(24hr350mm）"}, "access": {"可併網之饋線距離": "鄰近饋線編號為KH17，距饋線距離約130公尺", "道路距離": "兩側皆有道路"}, "eia": {"環評條件": "■免實施環境影響評估"}, "development": "鄰近水資源中心，可結合作為環境教育場域", "images": ["assets/site_14_1.webp", "assets/site_14_2.webp"]}, {"id": 15, "name": "竹溪跌水工", "category": "河川", "lat": 22.979780615886288, "lon": 120.2103467886584, "x": 169037, "y": 2542262, "score": "9.5", "scoreItems": {"評分": "9.5"}, "capacity": "0.918", "annual": "8.04", "basic": {"位置說明": "臺南市南區竹溪走得橋上游側約30公尺", "TWD97座標": "X: 169,037；Y: 2,542,262", "水系(集水面積)": "竹溪(-)", "土地利用": "住宅、公園", "行政區位置": "(南區/新生里)", "既有/規劃水利建造物": "既有設施：跌水工/設計施工中：無", "開發樣態": "淨水場出水管路、水道上具明顯落差(如固床工、落差工等)"}, "potential": {"設計流量": "現況(第一期)：0.26cms/第一期+第二期：0.35cms", "設計水頭": "設計水頭H(m) : 0.6 m", "裝置容量": "0.918 kW", "年發電量": "8.04 千度/年"}, "land": {"地籍資料": "公英段732", "公私有地": "公有地", "是否涉及原住民土地": "否", "土地管理單位": "臺南市政府水利局", "水利建造物管理單位": "臺南市政府水利局及臺南市政府建設局"}, "env": {"涉及項目": "無"}, "access": {"可併網之饋線距離": "鄰近饋線編號為KA67，距饋線距離約40公尺", "道路距離": "兩側皆有道路"}, "eia": {"環評條件": "■免實施環境影響評估"}, "development": "位於重要景點，可結合作為環境教育場域", "images": ["assets/site_15_1.webp", "assets/site_15_2.webp", "assets/site_15_3.webp"]}, {"id": 16, "name": "萬代橋生態礫間淨化場", "category": "水資源回收中心", "lat": 22.968317840729423, "lon": 120.24865111834313, "x": 172958, "y": 2540972, "score": "9", "scoreItems": {"評分": "9"}, "capacity": "1.342", "annual": "11.76", "basic": {"位置說明": "萬代橋生態礫間淨化場", "TWD97座標": "X: 172,958；Y: 2,540,972", "水系(集水面積)": "三爺溪排水(-)", "土地利用": "公園", "行政區位置": "(仁德區/仁德里)", "既有/規劃水利建造物": "既有設施：放流管/設計施工中：無", "開發樣態": "淨水場出水管路"}, "potential": {"設計流量": "平均放水量0.095cms", "設計水頭": "設計水頭H(m) : 2.4 m", "裝置容量": "1.342 kW", "年發電量": "11.76 千度/年"}, "land": {"地籍資料": "中正段760-1", "公私有地": "公有地", "是否涉及原住民土地": "否", "土地管理單位": "臺南市政府水利局", "水利建造物管理單位": "臺南市政府水利局"}, "env": {"涉及項目": "淹水潛勢區(24hr350mm）"}, "access": {"可併網之饋線距離": "鄰近饋線編號為KA43，距饋線距離約10公尺", "道路距離": "兩側皆有道路"}, "eia": {"環評條件": "■免實施環境影響評估"}, "development": "位於生態礫間淨化場，可結合作為環境教育場域", "images": ["assets/site_16_1.webp", "assets/site_16_2.webp", "assets/site_16_3.webp"]}, {"id": 17, "name": "許縣圳導水路攔河堰", "category": "河川", "lat": 22.968300385469462, "lon": 120.31455601093546, "x": 179716, "y": 2540937, "score": "9", "scoreItems": {"評分": "9"}, "capacity": "4.944", "annual": "25.99", "basic": {"位置說明": "臺南市歸仁區許縣溪86號快速道路橋上游約320公尺", "TWD97座標": "X:179,716；Y:2,540,937", "水系(集水面積)": "許縣溪(32.16 km2)", "土地利用": "農田、草地", "行政區位置": "(歸仁區/下湖里)", "既有/規劃水利建造物": "既有設施：攔河堰/設計施工中：無", "開發樣態": "水道上具明顯落差(如固床工、落差工等)"}, "potential": {"設計流量": "比面積法推估流量Q60% : 0.30cms(採用)/水筒模式法推估流量Q60% : 0.24cms", "設計水頭": "設計水頭H(m) : 2.8 m", "裝置容量": "4.944 kW", "年發電量": "25.99 千度/年"}, "land": {"地籍資料": "未登錄地、下湖段255-3地號", "公私有地": "未登錄地及私有地", "是否涉及原住民土地": "否", "土地管理單位": "-", "水利建造物管理單位": "農水署嘉南管理處"}, "env": {"涉及項目": "敏感物種(草鴞）"}, "access": {"可併網之饋線距離": "鄰近饋線編號為KR21，距饋線距離約70公尺", "道路距離": "兩側皆有道路"}, "eia": {"環評條件": "■免實施環境影響評估"}, "development": "-", "images": ["assets/site_17_1.webp", "assets/site_17_2.webp"]}, {"id": 18, "name": "仁德水資源回收中心", "category": "水資源回收中心", "lat": 22.93973907277845, "lon": 120.23582192340179, "x": 171626, "y": 2537814, "score": "9.5", "scoreItems": {"評分": "9.5"}, "capacity": "0.348", "annual": "3.05", "basic": {"位置說明": "仁德水資源回收中心", "TWD97座標": "X: 171,626；Y: 2,537,814", "水系(集水面積)": "三爺溪排水(-)", "土地利用": "機關、道路", "行政區位置": "(仁德區/文賢里)", "既有/規劃水利建造物": "既有設施：跌水工/設計施工中：無", "開發樣態": "淨水場出水管路"}, "potential": {"設計流量": "平均放水量0.033cms", "設計水頭": "設計水頭H(m) : 1.79 m", "裝置容量": "0.348 kW", "年發電量": "3.05 千度/年"}, "land": {"地籍資料": "虎山段1055", "公私有地": "公有地", "是否涉及原住民土地": "否", "土地管理單位": "臺南市政府水利局", "水利建造物管理單位": "臺南市政府水利局"}, "env": {"涉及項目": "淹水潛勢區(24hr350mm）"}, "access": {"可併網之饋線距離": "鄰近饋線編號為KH43，距饋線距離約150公尺", "道路距離": "左側有道路"}, "eia": {"環評條件": "■免實施環境影響評估"}, "development": "-", "images": ["assets/site_18_1.webp", "assets/site_18_2.webp"]}, {"id": 19, "name": "西機場排水0K+914跌水工", "category": "排水", "lat": 22.93664702037176, "lon": 120.20203689858643, "x": 168159, "y": 2537490, "score": "7.5", "scoreItems": {"評分": "7.5"}, "capacity": "0.159", "annual": "0.84", "basic": {"位置說明": "臺南市南區西機場排水86快速道路橋上游600公尺", "TWD97座標": "X:168,159；Y:2,537,490", "水系(集水面積)": "西機場排水(1.04 km2)", "土地利用": "農田、道路、機場", "行政區位置": "(南區/省躬里)", "既有/規劃水利建造物": "既有設施：跌水工/設計施工中：無", "開發樣態": "水道上具明顯落差(如固床工、落差工等)"}, "potential": {"設計流量": "比面積法推估流量Q60% : 0.01cms(採用)/水筒模式法推估流量Q60% : 0.01cms", "設計水頭": "設計水頭H(m) : 2.7 m", "裝置容量": "0.159 kW", "年發電量": "0.84 千度/年"}, "land": {"地籍資料": "興農段 5-2", "公私有地": "公有地", "是否涉及原住民土地": "否", "土地管理單位": "臺南市政府水利局", "水利建造物管理單位": "臺南市政府水利局"}, "env": {"涉及項目": "無"}, "access": {"可併網之饋線距離": "鄰近饋線編號為KF30，距饋線距離約560公尺", "道路距離": "右岸有道路，左岸為機場圍牆"}, "eia": {"環評條件": "■免實施環境影響評估"}, "development": "-", "images": ["assets/site_19_1.webp", "assets/site_19_2.webp", "assets/site_19_3.webp"]}, {"id": 20, "name": "西機場排水0K+461跌水工", "category": "排水", "lat": 22.93338481061211, "lon": 120.19978438458777, "x": 167926, "y": 2537130, "score": "7.5", "scoreItems": {"評分": "7.5"}, "capacity": "0.318", "annual": "1.67", "basic": {"位置說明": "臺南市南區西機場排水86快速道路橋上游150公尺", "TWD97座標": "X:167,926；Y:2,537,130", "水系(集水面積)": "西機場排水(3.07 km2)", "土地利用": "農田、道路", "行政區位置": "(南區/興農里)", "既有/規劃水利建造物": "既有設施：跌水工/設計施工中：無", "開發樣態": "水道上具明顯落差(如固床工、落差工等)"}, "potential": {"設計流量": "比面積法推估流量Q60% : 0.03cms(採用)/水筒模式法推估流量Q60% : 0.02cms", "設計水頭": "設計水頭H(m) : 1.8 m", "裝置容量": "0.318 kW", "年發電量": "1.67 千度/年"}, "land": {"地籍資料": "未登錄地", "公私有地": "-", "是否涉及原住民土地": "否", "土地管理單位": "臺南市政府水利局", "水利建造物管理單位": "臺南市政府水利局"}, "env": {"涉及項目": "無"}, "access": {"可併網之饋線距離": "鄰近饋線編號為KF30，距饋線距離約110公尺", "道路距離": "兩側皆有道路"}, "eia": {"環評條件": "■免實施環境影響評估"}, "development": "-", "images": ["assets/site_20_1.webp", "assets/site_20_2.webp"]}, {"id": 21, "name": "港尾溝溪水質淨化場", "category": "水資源回收中心", "lat": 22.916696801389094, "lon": 120.23455716504492, "x": 171483, "y": 2535263, "score": "10", "scoreItems": {"評分": "10"}, "capacity": "1.59", "annual": "13.93", "basic": {"位置說明": "港尾溝溪水質淨化場", "TWD97座標": "X: 171,483；Y: 2,535,263", "水系(集水面積)": "港尾溝溪排水(-)", "土地利用": "機關、道路", "行政區位置": "(仁德區/中洲里)", "既有/規劃水利建造物": "既有設施：放流口/設計施工中：無", "開發樣態": "淨水場出水管路"}, "potential": {"設計流量": "平均放水量0.1cms", "設計水頭": "設計水頭H(m) : 2.7 m", "裝置容量": "1.59 kW", "年發電量": "13.93 千度/年"}, "land": {"地籍資料": "二橋段512", "公私有地": "公有地", "是否涉及原住民土地": "否", "土地管理單位": "臺南市政府水利局", "水利建造物管理單位": "臺南市政府水利局"}, "env": {"涉及項目": "敏感物種（草鴞）、淹水潛勢區(24hr350mm）"}, "access": {"可併網之饋線距離": "鄰近饋線編號為KM34，距饋線距離約80公尺", "道路距離": "兩側皆有道路"}, "eia": {"環評條件": "■免實施環境影響評估"}, "development": "-", "images": ["assets/site_21_1.webp", "assets/site_21_2.webp"]}, {"id": 22, "name": "港尾溝溪排水2K+816橡皮倒伏堰", "category": "排水", "lat": 22.916441684957064, "lon": 120.24730942377806, "x": 172791, "y": 2535228, "score": "7.5", "scoreItems": {"評分": "7.5"}, "capacity": "1.76", "annual": "9.25", "basic": {"位置說明": "臺南市仁德區港尾溝溪排水鐵路橋下游約48公尺", "TWD97座標": "X:172,791；Y:2,535,228", "水系(集水面積)": "港尾溝溪排水(32.84 km2)", "土地利用": "農田、道路、工廠", "行政區位置": "(仁德區/保安里)", "既有/規劃水利建造物": "既有設施：橡皮倒伏堰/設計施工中：無", "開發樣態": "水道上具明顯落差(如固床工、落差工等)"}, "potential": {"設計流量": "比面積法推估流量Q60% : 0.30cms(採用)/水筒模式法推估流量Q60% : 0.25cms", "設計水頭": "設計水頭H(m) : 1.0 m", "裝置容量": "1.76 kW", "年發電量": "9.25 千度/年"}, "land": {"地籍資料": "二橋段151-1", "公私有地": "公有地", "是否涉及原住民土地": "否", "土地管理單位": "臺南市政府水利局", "水利建造物管理單位": "臺南市政府水利局"}, "env": {"涉及項目": "無"}, "access": {"可併網之饋線距離": "鄰近饋線編號為KM34，距饋線距離約80公尺", "道路距離": "兩側皆有道路"}, "eia": {"環評條件": "■免實施環境影響評估"}, "development": "-", "images": ["assets/site_22_1.webp", "assets/site_22_2.webp"]}];
+let selectedId = null;
+let sortDesc = true;
+
+const map = L.map("map").setView([23.08, 120.28], 10);
+
+const baseLayers = {
+  street: L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: "© OpenStreetMap"
+  }),
+  sat: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+    maxZoom: 19,
+    attribution: "Tiles © Esri"
+  })
+};
+
+let currentBase = baseLayers.street;
+currentBase.addTo(map);
+
+const markers = {};
+
+function setBase(type) {
+  map.removeLayer(currentBase);
+  currentBase = baseLayers[type];
+  currentBase.addTo(map);
+  document.getElementById("btnStreet").classList.toggle("active", type === "street");
+  document.getElementById("btnSat").classList.toggle("active", type === "sat");
+}
+
+function showPanel(type) {
+  document.getElementById("panelIntro").classList.toggle("active", type === "intro");
+  document.getElementById("panelList").classList.toggle("active", type === "list");
+  document.getElementById("tabIntro").classList.toggle("active", type === "intro");
+  document.getElementById("tabList").classList.toggle("active", type === "list");
+}
+
+function icon(site) {
+  const cls = Number(site.id) === Number(selectedId) ? "marker selected" : "marker";
+  return L.divIcon({
+    className: "",
+    html: `<div class="${cls}"></div>`,
+    iconSize: [28, 28],
+    iconAnchor: [14, 14]
+  });
+}
+
+function addMarkers() {
+  sites.forEach(site => {
+    if(!site.lat || !site.lon) return;
+    const m = L.marker([site.lat, site.lon], { icon: icon(site) }).addTo(map);
+    m.bindPopup(`<div class="popup-title">${site.name}</div>${site.category}<br>評分：${site.score || "-"} / 16`);
+    m.on("click", () => selectSite(site.id, false, true));
+    markers[site.id] = m;
+  });
+}
+
+function fitAll() {
+  const ms = Object.values(markers).filter(m => map.hasLayer(m));
+  if(ms.length) map.fitBounds(L.featureGroup(ms).getBounds().pad(0.12));
+}
+
+function value(v) {
+  if(v === undefined || v === null || v === "" || v === "-") return "";
+  return String(v);
+}
+
+function table(obj) {
+  if(!obj) return "";
+  const rows = Object.entries(obj)
+    .filter(([k,v]) => value(v))
+    .map(([k,v]) => `<tr><th>${k}</th><td>${value(v)}</td></tr>`)
+    .join("");
+  return rows ? `<table class="info-table">${rows}</table>` : "";
+}
+
+function section(title, obj) {
+  const t = table(obj);
+  return t ? `<div class="section-heading">${title}</div>${t}` : "";
+}
+
+function photos(site) {
+  if(!site.images || !site.images.length) return "";
+  return `
+    <img id="mainPhoto" class="detail-photo" src="${site.images[0]}" alt="現地照片" onclick="openPhotoLightbox(this.src)">
+    <div class="thumbs">
+      ${site.images.map(img => `<img src="${img}" onclick="document.getElementById('mainPhoto').src='${img}'">`).join("")}
+    </div>
+  `;
+}
+
+function selectSite(id, zoom=true, openDetail=true) {
+  selectedId = id;
+  const site = sites.find(s => Number(s.id) === Number(id));
+  if(!site) return;
+
+  Object.entries(markers).forEach(([mid, m]) => {
+    const s = sites.find(x => Number(x.id) === Number(mid));
+    if(s) m.setIcon(icon(s));
+  });
+
+  document.querySelectorAll(".site-item").forEach(el => {
+    el.classList.toggle("active", Number(el.dataset.id) === Number(id));
+  });
+
+  if(markers[id]) {
+    if(zoom) map.setView(markers[id].getLatLng(), 15);
+    markers[id].openPopup();
+  }
+
+  if(openDetail) {
+    document.getElementById("detailTitle").textContent = site.name;
+    document.getElementById("detailBody").innerHTML = `
+      ${photos(site)}
+      ${section("基本資料", site.basic)}
+      ${section("發電潛能條件", site.potential)}
+      ${section("土地條件", site.land)}
+      ${section("生態及環境條件", site.env)}
+      ${section("饋線及交通條件", site.access)}
+      ${section("環境影響評估", site.eia)}
+      ${section("評分", site.scoreItems)}
+      <div class="section-heading">可結合推動事項</div>
+      <table class="info-table"><tr><th>說明</th><td>${site.development || "-"}</td></tr></table>
+    `;
+    showModal("detailModal");
+  }
+}
+
+function showModal(id) {
+  document.getElementById(id).classList.add("show");
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove("show");
+}
+
+function showLegend() {
+  showModal("legendModal");
+}
+
+function activeCategories() {
+  return [...document.querySelectorAll("[data-cat]")]
+    .filter(cb => cb.checked)
+    .map(cb => cb.dataset.cat);
+}
+
+function visibleSites() {
+  const q = document.getElementById("search").value.trim();
+  const cats = activeCategories();
+  let arr = sites.filter(s => cats.includes(s.category));
+  if(q) arr = arr.filter(s => JSON.stringify(s).includes(q));
+  arr.sort((a,b) => {
+    const sa = parseFloat(a.score || 0);
+    const sb = parseFloat(b.score || 0);
+    return sortDesc ? sb - sa : sa - sb;
+  });
+  return arr;
+}
+
+function renderList() {
+  const arr = visibleSites();
+  const list = document.getElementById("siteList");
+  list.innerHTML = arr.map(site => `
+    <div class="site-item" data-id="${site.id}" onclick="selectSite(${site.id}, true, true)">
+      <div><span class="power-logo"></span></div>
+      <div>
+        <div class="site-name">${site.id}. ${site.name}</div>
+        <div class="site-meta">${site.category}｜評分 ${site.score || "-"} / 16</div>
+      </div>
+      <div class="chevron">›</div>
+    </div>
+  `).join("");
+
+  Object.values(markers).forEach(m => map.removeLayer(m));
+  arr.forEach(s => {
+    if(markers[s.id]) markers[s.id].addTo(map);
+  });
+}
+
+function toggleSort() {
+  sortDesc = !sortDesc;
+  renderList();
+}
+
+document.getElementById("search").addEventListener("input", renderList);
+document.querySelectorAll("[data-cat]").forEach(cb => cb.addEventListener("change", renderList));
+
+function openPhotoLightbox(src) {
+  const box = document.getElementById("photoLightbox");
+  const img = document.getElementById("lightboxImage");
+  img.src = src;
+  box.classList.add("show");
+}
+
+function closePhotoLightbox(event) {
+  if(event && event.target && event.target.id !== "photoLightbox" && !event.target.classList.contains("lightbox-close")) return;
+  const box = document.getElementById("photoLightbox");
+  const img = document.getElementById("lightboxImage");
+  box.classList.remove("show");
+  img.src = "";
+}
+
+document.addEventListener("keydown", function(event) {
+  if(event.key === "Escape") {
+    const box = document.getElementById("photoLightbox");
+    if(box) {
+      box.classList.remove("show");
+      const img = document.getElementById("lightboxImage");
+      if(img) img.src = "";
+    }
+  }
+});
+
+addMarkers();
+renderList();
+fitAll();
+</script>
+</body>
+</html>
